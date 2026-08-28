@@ -40,6 +40,13 @@ LineEdit::LineEdit(QWidget* parent)
     , lastKeyPressed(0)
 {
     setFocusPolicy(Qt::FocusPolicy::ClickFocus);
+
+    // textEdited() only fires for user keystrokes, never for programmatic
+    // setText() calls, so this reliably distinguishes "the user has typed
+    // here" from "the model pushed a value into this editor".
+    connect(this, &QLineEdit::textEdited, this, [this]() {
+        userModified = true;
+    });
 }
 
 void LineEdit::setDocumentObject(const App::DocumentObject* currentDocObj, bool checkInList)
