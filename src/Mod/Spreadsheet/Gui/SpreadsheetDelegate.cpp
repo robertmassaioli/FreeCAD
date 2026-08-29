@@ -74,10 +74,23 @@ QWidget* SpreadsheetDelegate::createEditor(
 void SpreadsheetDelegate::setEditorData(QWidget* editor, const QModelIndex& index) const
 {
     QLineEdit* edit = qobject_cast<QLineEdit*>(editor);
-    if (edit) {
-        edit->setText(index.model()->data(index, Qt::EditRole).toString());
+    if (!edit) {
         return;
     }
+
+    // A document recompute triggered by something else entirely (e.g.
+    // committing the previous cell) can emit dataChanged() for this cell
+    // while its editor is still open, which makes Qt call setEditorData()
+    // again mid-edit. Overwriting the editor's text in that case would
+    // silently wipe out whatever the user has typed so far. If the user has
+    // already started typing into this editor, leave it alone; the editor's
+    // own committed value will be applied normally once editing finishes.
+    auto* lineEdit = qobject_cast<SpreadsheetGui::LineEdit*>(edit);
+    if (lineEdit && lineEdit->hasUncommittedUserEdits()) {
+        return;
+    }
+
+    edit->setText(index.model()->data(index, Qt::EditRole).toString());
 }
 
 void SpreadsheetDelegate::setModelData(

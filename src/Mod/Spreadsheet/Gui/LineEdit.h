@@ -39,12 +39,21 @@ public:
     explicit LineEdit(QWidget* parent = nullptr);
     void setDocumentObject(const App::DocumentObject* currentDocObj, bool checkInList = true);
 
+    // Tracks whether the user has typed into this editor since it was created.
+    // Used to stop an unrelated, in-flight document recompute from clobbering
+    // text the user is actively typing (see SpreadsheetDelegate::setEditorData).
+    bool hasUncommittedUserEdits() const
+    {
+        return userModified;
+    }
+
 Q_SIGNALS:
     void finishedWithKey(int key, Qt::KeyboardModifiers modifiers);
 
 private:
     int lastKeyPressed;
     Qt::KeyboardModifiers lastModifiers;
+    bool userModified {false};
 
 protected:
     void focusOutEvent(QFocusEvent* event) override;
